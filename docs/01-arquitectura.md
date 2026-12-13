@@ -623,8 +623,7 @@ Regla aplicada en todo el proyecto: **no se documenta ningún endpoint que no es
 
 > **Estado final (10/12/2026):** las 12 fases están implementadas y
 > verificadas. La suite completa tiene **92 pruebas** y el frontend compila sin
-> errores de tipos. El informe final está en
-> [`informe-final.md`](informe-final.md).
+> errores de tipos. El informe final se entrega aparte y no se versiona.
 
 **Decisiones ya resueltas:**
 

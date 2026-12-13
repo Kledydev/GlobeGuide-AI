@@ -47,3 +47,9 @@ backend/uploads/
 backend/storage/
 *.sqlite3
 *.db
+
+# Entregables locales: el informe final no se publica en GitHub
+entrega/
+docs/informe-final.md
+docs/informe-final.docx
+docs/informe-final.pdf
