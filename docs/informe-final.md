@@ -25,7 +25,7 @@ Gemini · React 19 + TypeScript 6 + Vite 8 + Tailwind 4
 > Estos enlaces son los que debe revisar el docente. El código y este
 > informe están en el repositorio; la aplicación se publica en Vercel
 > (frontend) y Render (backend); el vídeo recorre el flujo completo en
-> 4–6 minutos.
+> 3 minutos como máximo.
 
 ---
 
@@ -45,8 +45,8 @@ Cada conversación conserva su historial visible y su memoria de trabajo en
 Neon, de modo que el contexto sobrevive a recargas de la página y a reinicios
 del backend. Las conversaciones están aisladas por `user_id`.
 
-**Estado:** las 12 fases están implementadas. La suite tiene **91 pruebas**
-(82 locales + 9 con red) y todas pasan. El frontend compila sin errores de
+**Estado:** las 12 fases están implementadas. La suite tiene **92 pruebas**
+(83 locales + 9 con red) y todas pasan. El frontend compila sin errores de
 tipos. La aplicación está desplegada en Vercel y Render; solo el vídeo de
 demostración queda pendiente de grabación por el autor.
 
@@ -153,8 +153,8 @@ La matriz completa de los **16 puntos de verificación** está en
 ### 5.2 Resultados
 
 ```text
-pytest                 91 passed (82 locales + 9 con red)
-pytest -m "not network" 82 passed
+pytest                 92 passed (83 locales + 9 con red)
+pytest -m "not network" 83 passed
 pytest -m network        9 passed
 npm run build           tsc OK + 3524 modulos, bundle en dist/
 ```
@@ -298,6 +298,11 @@ red.
 - Validación de archivos por extensión, tamaño y firma SHA-256.
 - `.env` en `.gitignore`; solo se versiona `.env.example`.
 - El frontend nunca recibe claves de IA.
+- **Inyección de prompts:** el contenido de documentos y herramientas se trata
+  como dato, no como instrucción. El prompt ordena ignorar órdenes incrustadas
+  y la herramienta RAG declara explícitamente que los fragmentos son datos.
+- Las herramientas del agente son de solo lectura (clima, lugares,
+  geocodificación y búsqueda documental); no pueden modificar datos.
 - Los documentos son compartidos; las conversaciones y la memoria se filtran
   siempre por `user_id`.
 
@@ -308,7 +313,7 @@ red.
 
 ## 9. Despliegue
 
-La configuración está completa:
+La configuración está completa y la aplicación está desplegada y verificada:
 
 | Artefacto | Función |
 |-----------|---------|
@@ -318,10 +323,16 @@ La configuración está completa:
 | `frontend/vercel.json` | Build de Vite, rewrite SPA y caché de assets |
 | `docs/09-despliegue.md` | Pasos, secretos y comprobaciones posteriores |
 
-**Pendiente:** crear el servicio en Render y el proyecto en Vercel con las
-cuentas del autor, definir `DATABASE_URL`, `GOOGLE_API_KEY`, `SECRET_KEY`,
-`CORS_ORIGINS` y `VITE_API_URL`, y ejecutar la lista de comprobación. No se
-inventa una URL pública que no existe.
+| Servicio | URL pública |
+|----------|-------------|
+| Frontend (Vercel) | <https://frontend-alpha-lac-70.vercel.app> |
+| Backend (Render) | <https://globeguide-api.onrender.com> |
+| Documentación de la API | <https://globeguide-api.onrender.com/docs> |
+
+El 11–12 de diciembre de 2026 se comprobó `/api/health` (200, con base de
+datos, pgvector, memoria y Gemini en `true`), el login desde la URL pública,
+el chat con RAG y fuentes, y la persistencia del historial. El health check de
+Render apunta a `/livez` para no depender de Gemini durante el arranque en frío.
 
 ---
 
@@ -458,14 +469,14 @@ Ejecutar la suite y el build:
 
 ```powershell
 cd ..\backend
-.\.venv\Scripts\python.exe -m pytest -m "not network"   # 82 passed
+.\.venv\Scripts\python.exe -m pytest -m "not network"   # 83 passed
 .\.venv\Scripts\python.exe -m pytest -m network         # 9 passed
 cd ..\frontend
 npm run build                                           # tsc + vite
 npm run lint                                            # ESLint
 ```
 
-Resultado real: **91 pruebas** (82 locales + 9 con red), `tsc` sin errores y
+Resultado real: **92 pruebas** (83 locales + 9 con red), `tsc` sin errores y
 build de 3.524 módulos en `dist/`.
 
 ### 10.8 Desplegar el backend en Render
