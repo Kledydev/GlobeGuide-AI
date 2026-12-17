@@ -13,6 +13,7 @@ from fastapi import APIRouter, Response, status
 from app.agents.context import DestinationContext
 from app.agents.tourist_agent import run_agent
 from app.auth.dependencies import CurrentUser, DbSession
+from app.core.exceptions import ValidationError
 from app.core.logging import get_logger
 from app.memory.checkpointer import checkpointer_session, delete_thread
 from app.schemas.conversation import (
@@ -23,6 +24,7 @@ from app.schemas.conversation import (
     MessageRead,
     RenameConversationRequest,
     SendMessageRequest,
+    UpdateDestinationRequest,
 )
 from app.services import conversation_service
 
@@ -67,6 +69,25 @@ def read_conversation(
         conversation=ConversationRead.model_validate(conversacion),
         messages=[MessageRead.model_validate(m) for m in mensajes],
     )
+
+
+@router.patch("/{conversation_id}/destination", response_model=ConversationRead)
+def update_conversation_destination(
+    conversation_id: uuid.UUID,
+    payload: UpdateDestinationRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> ConversationRead:
+    """Actualiza el destino geografico de una conversacion del usuario."""
+    conversacion = conversation_service.update_conversation_destination(
+        db, conversation_id, current_user.id, payload
+    )
+    logger.info(
+        "Destino actualizado: conversacion=%s ciudad=%s",
+        conversacion.id,
+        conversacion.city,
+    )
+    return ConversationRead.model_validate(conversacion)
 
 
 @router.patch("/{conversation_id}", response_model=ConversationRead)
@@ -116,19 +137,27 @@ def send_message(
         db, conversation_id, current_user.id
     )
 
+    destino = DestinationContext(
+        country_code=conversacion.country_code,
+        country=conversacion.country,
+        region=conversacion.region,
+        city=conversacion.city,
+    )
+    if destino.is_empty:
+        # El chat exige un destino activo. El frontend muestra el panel de
+        # seleccion antes de enviar; este guard evita que una llamada directa
+        # o un hilo antiguo sin destino deje al agente en el bucle de avisos.
+        raise ValidationError(
+            "Primero elige un destino para conversar con el guia.",
+            "destination_required",
+        )
+
     mensaje_usuario = conversation_service.add_message(
         db,
         conversation_id,
         current_user.id,
         role="user",
         content=payload.content.strip(),
-    )
-
-    destino = DestinationContext(
-        country_code=conversacion.country_code,
-        country=conversacion.country,
-        region=conversacion.region,
-        city=conversacion.city,
     )
 
     logger.info(

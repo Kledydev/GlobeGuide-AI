@@ -65,6 +65,17 @@ export default function Dashboard() {
 
   async function nuevaConversacion() {
     setAviso(null)
+    const hayDestino = Boolean(
+      destination.country_code ||
+        destination.country ||
+        destination.region ||
+        destination.city,
+    )
+    if (!hayDestino) {
+      // Sin destino no se crea un hilo vacio: primero se elige ubicacion.
+      navigate('/destinos?nueva=1')
+      return
+    }
     try {
       const conversacion = await crear.mutateAsync({
         country_code: destination.country_code ?? undefined,

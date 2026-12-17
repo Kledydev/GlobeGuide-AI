@@ -11,6 +11,7 @@ import type {
   Conversation,
   ConversationDetail,
   CreateConversationPayload,
+  Destination,
 } from '@/types/api'
 
 /** Lista las conversaciones del usuario autenticado. */
@@ -30,6 +31,18 @@ export async function createConversation(
 /** Devuelve una conversacion con todo su historial. */
 export async function fetchConversation(id: string): Promise<ConversationDetail> {
   const { data } = await apiClient.get<ConversationDetail>(`/conversations/${id}`)
+  return data
+}
+
+/** Actualiza el destino geografico de una conversacion existente. */
+export async function updateConversationDestination(
+  id: string,
+  destination: Destination,
+): Promise<Conversation> {
+  const { data } = await apiClient.patch<Conversation>(
+    `/conversations/${id}/destination`,
+    destination,
+  )
   return data
 }
 

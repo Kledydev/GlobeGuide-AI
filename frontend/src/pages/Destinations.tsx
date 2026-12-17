@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 
+import { useUpdateConversationDestination } from '@/hooks/useConversations'
 import {
   useCities,
   useCountries,
@@ -9,7 +10,13 @@ import {
   useRegions,
 } from '@/hooks/useDestinations'
 import { useDestinationStore } from '@/stores/destinationStore'
-import type { GeoResult } from '@/types/api'
+import type { Destination, GeoResult } from '@/types/api'
+
+function tieneDestino(destino: Destination): boolean {
+  return Boolean(
+    destino.country_code || destino.country || destino.region || destino.city,
+  )
+}
 
 /**
  * Selector de destino: pais > region > ciudad.
@@ -18,14 +25,21 @@ import type { GeoResult } from '@/types/api'
  * ese nivel y se eligen directamente las ciudades.
  */
 export default function Destinations() {
+  const navigate = useNavigate()
+  const [parametros] = useSearchParams()
+  const conversacionId = parametros.get('conversacion')
+
   const [countryCode, setCountryCode] = useState<string | null>(null)
   const [region, setRegion] = useState<string | null>(null)
   const [city, setCity] = useState<string | null>(null)
   const [consulta, setConsulta] = useState('')
   const [busqueda, setBusqueda] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const destination = useDestinationStore((estado) => estado.destination)
   const setDestination = useDestinationStore((estado) => estado.setDestination)
+  const actualizarDestinoConversacion = useUpdateConversationDestination()
 
   const { data: paises, isLoading: cargandoPaises } = useCountries()
   const { data: regiones } = useRegions(countryCode)
@@ -64,6 +78,36 @@ export default function Destinations() {
       region: resultado.region,
       city: resultado.name,
     })
+  }
+
+  async function irAlChat() {
+    if (!tieneDestino(destination) || guardando) return
+    setError(null)
+
+    // Si se llego desde una conversacion concreta, el destino elegido debe
+    // guardarse en esa conversacion antes de volver al chat: el backend usa
+    // el destino persistido del hilo en cada turno. Sin conversacion, se
+    // empieza un hilo nuevo para no arrastrar el destino de otro hilo.
+    if (conversacionId) {
+      setGuardando(true)
+      try {
+        await actualizarDestinoConversacion.mutateAsync({
+          id: conversacionId,
+          destination,
+        })
+        navigate(`/chat?conversacion=${encodeURIComponent(conversacionId)}`)
+      } catch (excepcion) {
+        setError(
+          excepcion instanceof Error
+            ? excepcion.message
+            : 'No se pudo guardar el destino en la conversacion.',
+        )
+        setGuardando(false)
+      }
+      return
+    }
+
+    navigate('/chat?nueva=1')
   }
 
   const hayRegiones = (regiones?.length ?? 0) > 0
@@ -244,6 +288,15 @@ export default function Destinations() {
                 .join(' > ')}
             </p>
 
+            {error && (
+              <p
+                className="mt-4 rounded-xl bg-red-100 px-4 py-3 text-sm text-red-800"
+                role="alert"
+              >
+                {error}
+              </p>
+            )}
+
             <div className="mt-5 flex flex-wrap gap-3">
               <Link
                 to="/dashboard"
@@ -251,12 +304,14 @@ export default function Destinations() {
               >
                 Volver al panel
               </Link>
-              <Link
-                to="/chat"
-                className="rounded-full bg-white px-5 py-2 text-sm font-medium text-globe-900 transition-colors hover:bg-globe-50"
+              <button
+                type="button"
+                onClick={() => void irAlChat()}
+                disabled={guardando}
+                className="text-globe-900 rounded-full bg-white px-5 py-2 text-sm font-medium transition-colors hover:bg-globe-50 disabled:opacity-60"
               >
-                Hablar con el guia
-              </Link>
+                {guardando ? 'Guardando destino...' : 'Hablar con el guia'}
+              </button>
             </div>
           </section>
         )}

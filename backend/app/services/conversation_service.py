@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import NotFoundError
 from app.models.conversation import Conversation
 from app.models.message import Message
-from app.schemas.conversation import CreateConversationRequest
+from app.schemas.conversation import CreateConversationRequest, UpdateDestinationRequest
 
 
 def list_conversations(db: Session, user_id: uuid.UUID) -> list[Conversation]:
@@ -84,6 +84,27 @@ def create_conversation(
         city=payload.city,
     )
     db.add(conversacion)
+    db.commit()
+    db.refresh(conversacion)
+    return conversacion
+
+
+def update_conversation_destination(
+    db: Session,
+    conversation_id: uuid.UUID,
+    user_id: uuid.UUID,
+    payload: UpdateDestinationRequest,
+) -> Conversation:
+    """Actualiza el destino activo de una conversacion del usuario.
+
+    El historial existente y los checkpoints de LangGraph se conservan; las
+    siguientes respuestas usaran el nuevo contexto geografico.
+    """
+    conversacion = get_conversation(db, conversation_id, user_id)
+    conversacion.country_code = payload.country_code
+    conversacion.country = payload.country
+    conversacion.region = payload.region
+    conversacion.city = payload.city
     db.commit()
     db.refresh(conversacion)
     return conversacion

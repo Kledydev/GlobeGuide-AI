@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class DestinationPayload(BaseModel):
@@ -15,6 +15,23 @@ class DestinationPayload(BaseModel):
     country: str | None = Field(default=None, max_length=120)
     region: str | None = Field(default=None, max_length=160)
     city: str | None = Field(default=None, max_length=160)
+
+
+class UpdateDestinationRequest(BaseModel):
+    """Destino con el que se actualiza una conversacion ya creada."""
+
+    country_code: str | None = Field(default=None, max_length=2)
+    country: str | None = Field(default=None, max_length=120)
+    region: str | None = Field(default=None, max_length=160)
+    city: str | None = Field(default=None, max_length=160)
+
+    @model_validator(mode="after")
+    def _validar_destino(self) -> "UpdateDestinationRequest":
+        if not any((self.country_code, self.country, self.region, self.city)):
+            raise ValueError("El destino debe incluir al menos un campo geografico.")
+        if self.country_code:
+            self.country_code = self.country_code.upper()
+        return self
 
 
 class CreateConversationRequest(BaseModel):

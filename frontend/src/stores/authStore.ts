@@ -7,6 +7,8 @@
  */
 import { create } from 'zustand'
 
+import { queryClient } from '@/queryClient'
+import { useDestinationStore } from '@/stores/destinationStore'
 import {
   clearToken,
   fetchProfile,
@@ -18,6 +20,19 @@ import {
   updateProfile as updateProfileRequest,
 } from '@/services/authService'
 import type { AuthResponse, LoginPayload, RegisterPayload, User } from '@/types/api'
+
+/**
+ * Descarta los datos derivados de la sesion anterior.
+ *
+ * La cache de consultas y el destino activo son estado en memoria del
+ * navegador: si no se limpian al cambiar de cuenta, una cuenta recien creada
+ * puede ver durante un instante las conversaciones o el destino del usuario
+ * que estaba conectado antes.
+ */
+function limpiarSesionAnterior() {
+  queryClient.clear()
+  useDestinationStore.getState().clear()
+}
 
 interface AuthState {
   user: User | null
@@ -44,6 +59,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   login: async (payload) => {
     const resultado: AuthResponse = await loginRequest(payload)
+    limpiarSesionAnterior()
     storeToken(resultado.access_token)
     set({
       user: resultado.user,
@@ -55,6 +71,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   register: async (payload) => {
     const resultado: AuthResponse = await registerRequest(payload)
+    limpiarSesionAnterior()
     storeToken(resultado.access_token)
     set({
       user: resultado.user,
@@ -70,6 +87,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     } finally {
       // Aunque el servidor falle, la sesion local se cierra: el token
       // puede haber caducado y no debe quedar en el navegador.
+      limpiarSesionAnterior()
       clearToken()
       set({ user: null, token: null, isAuthenticated: false, isLoading: false })
     }
@@ -89,14 +107,17 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     try {
       const user = await fetchProfile()
+      limpiarSesionAnterior()
       set({ user, token, isAuthenticated: true, isLoading: false })
     } catch {
+      limpiarSesionAnterior()
       clearToken()
       set({ user: null, token: null, isAuthenticated: false, isLoading: false })
     }
   },
 
   clear: () => {
+    limpiarSesionAnterior()
     clearToken()
     set({ user: null, token: null, isAuthenticated: false, isLoading: false })
   },

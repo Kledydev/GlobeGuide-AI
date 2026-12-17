@@ -208,6 +208,104 @@ def test_renombrar_conversacion(usuario) -> None:
     assert respuesta.json()["title"] == "Viaje a Manabi"
 
 
+def test_chat_sin_destino_devuelve_422(usuario) -> None:
+    """Un hilo sin destino no admite mensajes hasta elegir ubicacion."""
+    creada = client.post("/api/conversations", headers=usuario["headers"], json={})
+    assert creada.status_code == 201, creada.text
+    conversacion = creada.json()
+
+    respuesta = client.post(
+        f"/api/conversations/{conversacion['id']}/messages",
+        headers=usuario["headers"],
+        json={"content": "Que tiempo hace hoy?"},
+    )
+    assert respuesta.status_code == 422, respuesta.text
+    assert respuesta.json()["code"] == "destination_required"
+
+    # El rechazo no debe dejar un mensaje del usuario en el historial.
+    detalle = client.get(
+        f"/api/conversations/{conversacion['id']}", headers=usuario["headers"]
+    )
+    assert detalle.status_code == 200
+    assert detalle.json()["messages"] == []
+
+
+def test_actualizar_destino_conversacion(usuario, monkeypatch) -> None:
+    """Una conversacion creada sin destino puede recibir uno despues."""
+    creada = client.post("/api/conversations", headers=usuario["headers"], json={})
+    assert creada.status_code == 201, creada.text
+    conversacion = creada.json()
+    assert conversacion["country_code"] is None
+    assert conversacion["city"] is None
+
+    actualizada = client.patch(
+        f"/api/conversations/{conversacion['id']}/destination",
+        headers=usuario["headers"],
+        json={
+            "country_code": "ec",
+            "country": "Ecuador",
+            "region": "Manabi",
+            "city": "Portoviejo",
+        },
+    )
+    assert actualizada.status_code == 200, actualizada.text
+    datos = actualizada.json()
+    assert datos["country_code"] == "EC"
+    assert datos["country"] == "Ecuador"
+    assert datos["region"] == "Manabi"
+    assert datos["city"] == "Portoviejo"
+
+    # El siguiente turno usa el destino guardado en la conversacion.
+    recibido: dict[str, Any] = {}
+
+    def _capturar_destino(
+        message: str,
+        destination=None,
+        thread_id: str | None = None,
+        checkpointer=None,
+    ) -> AgentResult:
+        recibido["destino"] = destination
+        return AgentResult(content="Respuesta con el destino actualizado.")
+
+    monkeypatch.setattr("app.api.routes.conversations.run_agent", _capturar_destino)
+    chat = client.post(
+        f"/api/conversations/{conversacion['id']}/messages",
+        headers=usuario["headers"],
+        json={"content": "Que puedo visitar?"},
+    )
+    assert chat.status_code == 200, chat.text
+    assert recibido["destino"].city == "Portoviejo"
+    assert recibido["destino"].country == "Ecuador"
+
+    detalle = client.get(
+        f"/api/conversations/{conversacion['id']}", headers=usuario["headers"]
+    )
+    assert detalle.status_code == 200
+    assert detalle.json()["conversation"]["city"] == "Portoviejo"
+
+
+def test_actualizar_destino_ajeno_devuelve_404(usuario) -> None:
+    conversacion = _crear_conversacion(usuario)
+    intruso = _registrar()
+    try:
+        respuesta = client.patch(
+            f"/api/conversations/{conversacion['id']}/destination",
+            headers=intruso["headers"],
+            json={
+                "country_code": "EC",
+                "country": "Ecuador",
+                "region": "Manabi",
+                "city": "Portoviejo",
+            },
+        )
+        assert respuesta.status_code == 404
+        assert respuesta.json()["code"] == "conversation_not_found"
+    finally:
+        with SessionLocal() as db:
+            db.execute(delete(User).where(User.id == uuid.UUID(intruso["id"])))
+            db.commit()
+
+
 @pytest.mark.network
 def test_memoria_real_sobrevive_a_una_nueva_conexion() -> None:
     """Dos invocaciones separadas comparten el mismo hilo en Postgres."""
