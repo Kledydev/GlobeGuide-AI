@@ -18,6 +18,7 @@ import { useConversations, useCreateConversation } from '@/hooks/useConversation
 import { useDocumentStats } from '@/hooks/useDocuments'
 import { useAuthStore } from '@/stores/authStore'
 import { useDestinationStore } from '@/stores/destinationStore'
+import { useUiStore } from '@/stores/uiStore'
 
 function fechaRelativa(iso: string): string {
   return formatDistanceToNow(new Date(iso), { addSuffix: true, locale: es })
@@ -34,6 +35,7 @@ export default function Dashboard() {
   const crear = useCreateConversation()
   const [aviso, setAviso] = useState<string | null>(null)
   const setDestination = useDestinationStore((estado) => estado.setDestination)
+  const abrirConversaciones = useUiStore((estado) => estado.openConversations)
 
   // Al entrar desde el login, Zustand no conserva el destino en memoria. Se
   // recupera el de la conversacion mas reciente para que el panel y el chat
@@ -205,12 +207,14 @@ export default function Dashboard() {
                   Retoma un hilo o empieza uno nuevo.
                 </p>
               </div>
-              <Link
-                to="/chat"
+              <button
+                type="button"
+                onClick={abrirConversaciones}
+                aria-haspopup="dialog"
                 className="text-xs font-medium text-globe-600 underline-offset-4 hover:text-globe-900 hover:underline"
               >
                 Ver todas
-              </Link>
+              </button>
             </div>
 
             <div className="mt-4">

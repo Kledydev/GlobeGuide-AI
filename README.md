@@ -13,7 +13,7 @@ Desarrollado con FastAPI, LangChain v1, LangGraph, PostgreSQL + pgvector, React 
 > versiona en el repositorio.
 >
 > **Enlaces de entrega:** [repositorio](https://github.com/Kledydev/practica3) ·
-> [aplicación](https://frontend-alpha-lac-70.vercel.app) ·
+> [aplicación](https://globeguideai.vercel.app) ·
 > [API](https://globeguide-api.onrender.com/docs) ·
 > vídeo de demostración (pendiente de grabación).
 
@@ -376,7 +376,7 @@ frontend/vercel.json         # build de Vite, rewrites SPA y caché
 
 | Servicio | URL |
 |----------|-----|
-| Frontend (Vercel) | <https://frontend-alpha-lac-70.vercel.app> |
+| Frontend (Vercel) | <https://globeguideai.vercel.app> |
 | Backend (Render) | <https://globeguide-api.onrender.com> |
 | Documentación de la API | <https://globeguide-api.onrender.com/docs> |
 

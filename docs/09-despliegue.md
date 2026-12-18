@@ -24,7 +24,7 @@ vectores y checkpoints de LangGraph. Ni Vercel ni Render necesitan disco.
 
 | Servicio | URL |
 |----------|-----|
-| Frontend (Vercel) | <https://frontend-alpha-lac-70.vercel.app> |
+| Frontend (Vercel) | <https://globeguideai.vercel.app> |
 | Backend (Render) | <https://globeguide-api.onrender.com> |
 | Documentación de la API | <https://globeguide-api.onrender.com/docs> |
 | Salud completa | <https://globeguide-api.onrender.com/api/health> |

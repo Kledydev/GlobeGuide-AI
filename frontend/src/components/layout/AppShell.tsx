@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { useEffect, type ReactNode } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   FileText,
   Globe2,
@@ -9,7 +9,9 @@ import {
   Settings2,
 } from 'lucide-react'
 
+import ConversationsDrawer from '@/components/layout/ConversationsDrawer'
 import { useAuthStore } from '@/stores/authStore'
+import { useUiStore } from '@/stores/uiStore'
 
 const NAVEGACION = [
   { to: '/dashboard', etiqueta: 'Panel', Icono: LayoutDashboard },
@@ -49,6 +51,22 @@ export default function AppShell({
 }: AppShellProps) {
   const user = useAuthStore((estado) => estado.user)
   const nombre = user?.full_name || user?.username || 'Viajero'
+  const { pathname } = useLocation()
+  const conversacionesAbierto = useUiStore(
+    (estado) => estado.conversationsOpen,
+  )
+  const abrirConversaciones = useUiStore((estado) => estado.openConversations)
+  const cerrarConversaciones = useUiStore((estado) => estado.closeConversations)
+
+  // El cajon se cierra al cambiar de ruta o al desmontar la sesion.
+  useEffect(() => {
+    cerrarConversaciones()
+  }, [pathname, cerrarConversaciones])
+
+  useEffect(() => () => cerrarConversaciones(), [cerrarConversaciones])
+
+  const conversacionesActivo =
+    pathname === '/chat' || conversacionesAbierto
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-sand-50 text-globe-950">
@@ -64,22 +82,40 @@ export default function AppShell({
           </Link>
 
           <nav className="space-y-1">
-            {NAVEGACION.map(({ to, etiqueta, Icono }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
-                    isActive
+            {NAVEGACION.map(({ to, etiqueta, Icono }) =>
+              to === '/chat' ? (
+                <button
+                  key={to}
+                  type="button"
+                  onClick={abrirConversaciones}
+                  aria-haspopup="dialog"
+                  aria-expanded={conversacionesAbierto}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
+                    conversacionesActivo
                       ? 'bg-globe-100 font-medium text-globe-900'
                       : 'text-globe-600 hover:bg-globe-50 hover:text-globe-900'
-                  }`
-                }
-              >
-                <Icono className="size-[18px] shrink-0" aria-hidden="true" />
-                {etiqueta}
-              </NavLink>
-            ))}
+                  }`}
+                >
+                  <Icono className="size-[18px] shrink-0" aria-hidden="true" />
+                  {etiqueta}
+                </button>
+              ) : (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
+                      isActive
+                        ? 'bg-globe-100 font-medium text-globe-900'
+                        : 'text-globe-600 hover:bg-globe-50 hover:text-globe-900'
+                    }`
+                  }
+                >
+                  <Icono className="size-[18px] shrink-0" aria-hidden="true" />
+                  {etiqueta}
+                </NavLink>
+              ),
+            )}
           </nav>
 
           <div className="mt-auto">
@@ -130,22 +166,40 @@ export default function AppShell({
           </header>
 
           <nav className="scrollbar-none flex gap-1 overflow-x-auto border-b border-globe-900/10 px-3 py-2 md:hidden">
-            {NAVEGACION.map(({ to, etiqueta, Icono }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) =>
-                  `flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors ${
-                    isActive
+            {NAVEGACION.map(({ to, etiqueta, Icono }) =>
+              to === '/chat' ? (
+                <button
+                  key={to}
+                  type="button"
+                  onClick={abrirConversaciones}
+                  aria-haspopup="dialog"
+                  aria-expanded={conversacionesAbierto}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors ${
+                    conversacionesActivo
                       ? 'bg-globe-900 text-white'
                       : 'text-globe-600 hover:bg-globe-100'
-                  }`
-                }
-              >
-                <Icono className="size-3.5" aria-hidden="true" />
-                {etiqueta}
-              </NavLink>
-            ))}
+                  }`}
+                >
+                  <Icono className="size-3.5" aria-hidden="true" />
+                  {etiqueta}
+                </button>
+              ) : (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={({ isActive }) =>
+                    `flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors ${
+                      isActive
+                        ? 'bg-globe-900 text-white'
+                        : 'text-globe-600 hover:bg-globe-100'
+                    }`
+                  }
+                >
+                  <Icono className="size-3.5" aria-hidden="true" />
+                  {etiqueta}
+                </NavLink>
+              ),
+            )}
           </nav>
 
           <main className="flex-1 px-4 py-6 md:px-8 md:py-8">
@@ -165,6 +219,8 @@ export default function AppShell({
           </main>
         </div>
       </div>
+
+      <ConversationsDrawer />
     </div>
   )
 }
