@@ -23,8 +23,13 @@ export async function fetchConversations(): Promise<Conversation[]> {
 /** Crea una conversacion con su contexto geografico. */
 export async function createConversation(
   payload: CreateConversationPayload,
+  signal?: AbortSignal,
 ): Promise<Conversation> {
-  const { data } = await apiClient.post<Conversation>('/conversations', payload)
+  const { data } = await apiClient.post<Conversation>(
+    '/conversations',
+    payload,
+    signal ? { signal } : {},
+  )
   return data
 }
 
@@ -72,11 +77,12 @@ export async function deleteConversation(id: string): Promise<void> {
 export async function sendMessage(
   conversationId: string,
   content: string,
+  signal?: AbortSignal,
 ): Promise<ChatResponse> {
   const { data } = await apiClient.post<ChatResponse>(
     `/conversations/${conversationId}/messages`,
     { content },
-    { timeout: 180_000 },
+    signal ? { timeout: 180_000, signal } : { timeout: 180_000 },
   )
   return data
 }

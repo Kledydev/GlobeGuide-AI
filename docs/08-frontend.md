@@ -155,7 +155,11 @@ cierra la sesión: el backend responde 422, no 401.
 - al recargar, el destino en memoria de Zustand se **rehidrata** desde la
   conversación activa, para que el encabezado y las nuevas preguntas sigan
   apuntando al mismo lugar;
-- estado «El guía está consultando sus fuentes...» mientras responde.
+- el mensaje del usuario se pinta al instante (actualización optimista) y,
+  mientras el agente responde, el botón de envío se convierte en **Detener**:
+  cancelar aborta la petición con `AbortController`, conserva la pregunta en
+  pantalla y muestra «Respuesta cancelada.»;
+- indicador animado «GlobeGuide está pensando y consultando sus fuentes...».
 
 El frontend **no guarda memoria**: solo muestra el historial que devuelve el
 backend. La memoria de LangGraph vive en Neon.

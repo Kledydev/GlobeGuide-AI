@@ -11,10 +11,12 @@ import {
 } from '@/services/conversationService'
 import { useAuthStore } from '@/stores/authStore'
 import type {
+  ChatResponse,
   Conversation,
   ConversationDetail,
   CreateConversationPayload,
   Destination,
+  Message,
 } from '@/types/api'
 
 /**
@@ -54,7 +56,11 @@ export function useCreateConversation() {
   const cliente = useQueryClient()
   const usuarioId = useUsuarioId()
   return useMutation({
-    mutationFn: (payload: CreateConversationPayload) => createConversation(payload),
+    mutationFn: ({
+      signal,
+      ...payload
+    }: CreateConversationPayload & { signal?: AbortSignal }) =>
+      createConversation(payload, signal),
     onSuccess: (conversacion) => {
       if (!usuarioId) return
       // Se inserta de inmediato en la cache para que la lista y el chat no
@@ -153,36 +159,70 @@ export function useDeleteConversation() {
   })
 }
 
-/** Envia un mensaje al agente dentro de una conversacion. */
+interface SendMessageVariables {
+  conversationId: string
+  content: string
+  signal?: AbortSignal
+}
+
+interface SendMessageContext {
+  temporalId: string | null
+}
+
+/**
+ * Envia un mensaje al agente dentro de una conversacion.
+ *
+ * El mensaje del usuario se pinta al instante en la cache (id `optimista-*`)
+ * mientras el backend consulta el modelo, el RAG y las herramientas. Al
+ * cancelar o fallar se conserva a la vista para que la pregunta no
+ * desaparezca; la siguiente recarga reconcilia el historial con el servidor.
+ */
 export function useSendMessage() {
   const cliente = useQueryClient()
   const usuarioId = useUsuarioId()
-  return useMutation({
-    mutationFn: ({
-      conversationId,
-      content,
-    }: {
-      conversationId: string
-      content: string
-    }) => sendMessage(conversationId, content),
+  return useMutation<ChatResponse, Error, SendMessageVariables, SendMessageContext>({
+    mutationFn: ({ conversationId, content, signal }) =>
+      sendMessage(conversationId, content, signal),
     retry: 0,
-    onSuccess: (datos, variables) => {
+    onMutate: async ({ conversationId, content }) => {
+      if (!usuarioId) return { temporalId: null }
+      const clave = ['conversation', usuarioId, conversationId]
+      await cliente.cancelQueries({ queryKey: clave })
+      const actual = cliente.getQueryData<ConversationDetail>(clave)
+      if (!actual) return { temporalId: null }
+
+      const temporalId = `optimista-${Date.now()}-${Math.random().toString(36).slice(2)}`
+      const optimista: Message = {
+        id: temporalId,
+        conversation_id: conversationId,
+        role: 'user',
+        content,
+        sources: [],
+        tool_trace: null,
+        created_at: new Date().toISOString(),
+      }
+      cliente.setQueryData<ConversationDetail>(clave, {
+        ...actual,
+        messages: [...actual.messages, optimista],
+      })
+      return { temporalId }
+    },
+    onSuccess: (datos, variables, contexto) => {
       if (!usuarioId) return
-      cliente.setQueryData<ConversationDetail>(
-        ['conversation', usuarioId, variables.conversationId],
-        (actual) => {
-          if (!actual) return actual
-          if (actual.messages.some((m) => m.id === datos.message.id)) {
-            return actual
-          }
-          return {
-            ...actual,
-            messages: [...actual.messages, datos.user_message, datos.message],
-          }
-        },
-      )
-      void cliente.invalidateQueries({
-        queryKey: ['conversation', usuarioId, variables.conversationId],
+      const clave = ['conversation', usuarioId, variables.conversationId]
+      cliente.setQueryData<ConversationDetail>(clave, (actual) => {
+        if (!actual) return actual
+        const temporalId = contexto?.temporalId
+        const base = actual.messages.filter(
+          (m) =>
+            m.id !== temporalId &&
+            m.id !== datos.user_message.id &&
+            m.id !== datos.message.id,
+        )
+        return {
+          ...actual,
+          messages: [...base, datos.user_message, datos.message],
+        }
       })
       void cliente.invalidateQueries({
         queryKey: ['conversations', usuarioId],

@@ -198,6 +198,8 @@ Verificado en Chromium (Vite 8 en `localhost:5173` + backend en `localhost:8000`
 | Renombrar conversación desde la lista de conversaciones | ✅ «Escapada a Montañita» |
 | «Conversaciones» y «Ver todas» abren el cajón lateral derecho sin cambiar de ruta; cierra con X, fondo o Escape | ✅ |
 | Elegir un hilo en el cajón o en la lista integrada lo muestra en el mismo panel sin romper el diseño | ✅ |
+| El mensaje enviado aparece de inmediato, con indicador animado y botón «Detener» | ✅ |
+| «Detener» cancela la petición, conserva la pregunta y muestra «Respuesta cancelada.» | ✅ |
 | Recargar `/chat`: historial, título y destino se recuperan | ✅ |
 | Borrar conversación (confirmación) | ✅ |
 | Consola del navegador sin errores | ✅ |

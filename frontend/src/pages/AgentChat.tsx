@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import axios from 'axios'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { MapPin, MessageSquarePlus, MessagesSquare, Send } from 'lucide-react'
+import { MapPin, MessageSquarePlus, MessagesSquare, Send, Square } from 'lucide-react'
 
 import ConversationList from '@/components/chat/ConversationList'
 import AppShell from '@/components/layout/AppShell'
@@ -184,7 +185,13 @@ export default function AgentChat() {
   const enviar = useSendMessage()
 
   const [texto, setTexto] = useState('')
-  const [aviso, setAviso] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<{ hilo: string; texto: string } | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  const [contenidoCreando, setContenidoCreando] = useState<string | null>(null)
+  const [canceladoEn, setCanceladoEn] = useState<string | null>(null)
+  const controladorRef = useRef<AbortController | null>(null)
+  const envioIdRef = useRef(0)
+  const hiloEnvioRef = useRef<string | null>(null)
 
   const conversacionActiva = detalle?.conversation
   const destinoConversacion: Destination | null = conversacionActiva
@@ -227,48 +234,120 @@ export default function AgentChat() {
     }
   }, [conversacionActiva, destino, setDestination, clearDestination])
 
+  // Al salir del chat se aborta cualquier respuesta en curso.
+  useEffect(() => {
+    return () => {
+      envioIdRef.current += 1
+      controladorRef.current?.abort()
+    }
+  }, [])
+
+  // Si el usuario abre otro hilo mientras el agente responde, se detiene
+  // el envio anterior para no mostrar su indicador en la conversacion nueva.
+  useEffect(() => {
+    if (!enviando || hiloEnvioRef.current === conversacionId) return
+    envioIdRef.current += 1
+    controladorRef.current?.abort()
+    controladorRef.current = null
+    setEnviando(false)
+    setContenidoCreando(null)
+  }, [conversacionId, esNueva, enviando])
+
   function nuevaConversacion() {
+    envioIdRef.current += 1
+    controladorRef.current?.abort()
+    controladorRef.current = null
+    setEnviando(false)
+    setContenidoCreando(null)
+    setCanceladoEn(null)
     setAviso(null)
     setTexto('')
     setParametros({ nueva: '1' }, { replace: true })
   }
 
+  function cancelarEnvio() {
+    controladorRef.current?.abort()
+  }
+
   async function enviarTexto(valor: string) {
     const contenido = valor.trim()
-    if (!contenido || enviar.isPending) return
+    if (!contenido || controladorRef.current) return
 
     const destinoParaEnviar = conversacionId ? destinoConversacion : destino
     if (!destinoParaEnviar || !tieneDestino(destinoParaEnviar)) {
-      setAviso('Primero elige un destino para conversar con el guia.')
+      setAviso({
+        hilo: conversacionId ?? 'nueva',
+        texto: 'Primero elige un destino para conversar con el guia.',
+      })
       return
     }
 
     setTexto('')
     setAviso(null)
+    setCanceladoEn(null)
 
+    const miEnvio = envioIdRef.current + 1
+    envioIdRef.current = miEnvio
+    const controlador = new AbortController()
+    controladorRef.current = controlador
+    hiloEnvioRef.current = conversacionId
+    setEnviando(true)
+
+    let idConversacion = conversacionId
     try {
-      let idConversacion = conversacionId
       if (!idConversacion) {
+        setContenidoCreando(contenido)
         const conversacion = await crear.mutateAsync({
           country_code: destinoParaEnviar.country_code ?? undefined,
           country: destinoParaEnviar.country ?? undefined,
           region: destinoParaEnviar.region ?? undefined,
           city: destinoParaEnviar.city ?? undefined,
+          signal: controlador.signal,
         })
+        if (envioIdRef.current !== miEnvio) return
         idConversacion = conversacion.id
+        hiloEnvioRef.current = conversacion.id
         setParametros({ conversacion: conversacion.id }, { replace: true })
       }
-      await enviar.mutateAsync({ conversationId: idConversacion, content: contenido })
+      await enviar.mutateAsync({
+        conversationId: idConversacion,
+        content: contenido,
+        signal: controlador.signal,
+      })
     } catch (error) {
-      setAviso(
-        error instanceof Error
-          ? error.message
-          : 'El agente no pudo responder. Intenta de nuevo.',
-      )
+      if (envioIdRef.current !== miEnvio) return
+      if (axios.isCancel(error)) {
+        if (!idConversacion) {
+          // Se cancelo antes de crear el hilo: devolver el texto al campo.
+          setTexto((actual) => actual || contenido)
+        } else {
+          setCanceladoEn(idConversacion)
+        }
+      } else {
+        setAviso({
+          hilo: idConversacion ?? 'nueva',
+          texto:
+            error instanceof Error
+              ? error.message
+              : 'El agente no pudo responder. Intenta de nuevo.',
+        })
+      }
+    } finally {
+      if (envioIdRef.current === miEnvio) {
+        controladorRef.current = null
+        hiloEnvioRef.current = null
+        setEnviando(false)
+        setContenidoCreando(null)
+      }
     }
   }
 
   const mensajes = detalle?.messages ?? []
+  const claveHilo = conversacionId ?? 'nueva'
+  const avisoVisible = aviso?.hilo === claveHilo ? aviso.texto : null
+  const canceladoVisible = canceladoEn === claveHilo
+  const hayMensajeOptimista = mensajes.some((m) => m.id.startsWith('optimista-'))
+  const mostrarMensajeCreando = Boolean(contenidoCreando) && !hayMensajeOptimista
   const enlaceDestino = conversacionId
     ? `/destinos?conversacion=${conversacionId}`
     : '/destinos?nueva=1'
@@ -398,7 +477,7 @@ export default function AgentChat() {
           ) : (
             <>
               <div className="scrollbar-thin flex-1 space-y-4 overflow-y-auto pr-1">
-                {mensajes.length === 0 && (
+                {mensajes.length === 0 && !enviando && (
                   <div className="bg-white/70 rounded-2xl px-5 py-6">
                     <p className="text-globe-800 font-medium">
                       Pregunta lo que quieras sobre tu destino.
@@ -412,7 +491,7 @@ export default function AgentChat() {
                         <button
                           key={sugerencia}
                           onClick={() => void enviarTexto(sugerencia)}
-                          disabled={enviar.isPending}
+                          disabled={enviando}
                           className="bg-globe-50 hover:bg-globe-100 text-globe-800 rounded-full px-3 py-1.5 text-sm transition-colors disabled:opacity-50"
                         >
                           {sugerencia}
@@ -434,15 +513,37 @@ export default function AgentChat() {
                   ) : null,
                 )}
 
-                {enviar.isPending && (
-                  <div className="bg-white/70 text-globe-700 rounded-2xl px-5 py-4 text-sm">
-                    El guia esta consultando sus fuentes...
+                {mostrarMensajeCreando && contenidoCreando && (
+                  <div className="flex justify-end">
+                    <div className="bg-globe-600 max-w-[85%] rounded-2xl rounded-br-sm px-4 py-3 text-white">
+                      {contenidoCreando}
+                    </div>
                   </div>
                 )}
 
-                {aviso && (
+                {enviando && (
+                  <div
+                    role="status"
+                    className="bg-white/80 text-globe-700 inline-flex items-center gap-3 rounded-2xl px-5 py-4 text-sm shadow-sm"
+                  >
+                    <span className="flex items-center gap-1" aria-hidden="true">
+                      <span className="bg-globe-400 size-1.5 animate-bounce rounded-full [animation-delay:-0.3s] motion-reduce:animate-none" />
+                      <span className="bg-globe-400 size-1.5 animate-bounce rounded-full [animation-delay:-0.15s] motion-reduce:animate-none" />
+                      <span className="bg-globe-400 size-1.5 animate-bounce rounded-full motion-reduce:animate-none" />
+                    </span>
+                    <span>GlobeGuide esta pensando y consultando sus fuentes...</span>
+                  </div>
+                )}
+
+                {canceladoVisible && (
+                  <p role="status" className="text-globe-500 px-1 text-xs">
+                    Respuesta cancelada. Puedes escribir otra pregunta.
+                  </p>
+                )}
+
+                {avisoVisible && (
                   <div className="rounded-xl bg-red-100 px-4 py-3 text-sm text-red-800">
-                    {aviso}
+                    {avisoVisible}
                   </div>
                 )}
               </div>
@@ -458,19 +559,29 @@ export default function AgentChat() {
                   value={texto}
                   onChange={(evento) => setTexto(evento.target.value)}
                   placeholder="Escribe tu pregunta al guia turistico..."
-                  disabled={enviar.isPending}
                   className="bg-white focus:ring-globe-500 flex-1 rounded-xl px-4 py-3 shadow-sm focus:ring-2 focus:outline-none"
                 />
-                <button
-                  type="submit"
-                  disabled={enviar.isPending || !texto.trim()}
-                  className="bg-globe-600 hover:bg-globe-700 disabled:opacity-50 flex items-center gap-2 rounded-xl px-5 py-3 font-medium text-white transition-colors"
-                >
-                  <Send className="size-4" />
-                  <span className="hidden sm:inline">
-                    {enviar.isPending ? 'Consultando...' : 'Enviar'}
-                  </span>
-                </button>
+                {enviando ? (
+                  <button
+                    type="button"
+                    onClick={cancelarEnvio}
+                    aria-label="Detener respuesta"
+                    title="Detener respuesta"
+                    className="bg-globe-900 hover:bg-globe-800 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-medium text-white transition-colors"
+                  >
+                    <Square className="size-4 fill-current" aria-hidden="true" />
+                    <span className="hidden sm:inline">Detener</span>
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={!texto.trim()}
+                    className="bg-globe-600 hover:bg-globe-700 disabled:opacity-50 flex items-center gap-2 rounded-xl px-5 py-3 font-medium text-white transition-colors"
+                  >
+                    <Send className="size-4" />
+                    <span className="hidden sm:inline">Enviar</span>
+                  </button>
+                )}
               </form>
             </>
           )}

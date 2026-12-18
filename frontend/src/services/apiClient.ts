@@ -47,6 +47,12 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<{ detail?: string; code?: string }>) => {
+    // Cancelar una peticion desde la interfaz (AbortController) no es un
+    // fallo de red: se propaga tal cual para que la vista lo distinga.
+    if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+      return Promise.reject(error)
+    }
+
     if (error.response) {
       const { detail, code } = error.response.data ?? {}
       const message =
