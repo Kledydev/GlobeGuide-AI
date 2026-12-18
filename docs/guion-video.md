@@ -1,5 +1,7 @@
 # Guion del vídeo de demostración
 
+**Vídeo publicado:** <https://drive.google.com/file/d/19I1tC2mli4vdd3q9d45BIONEqYLb7rBd/view?usp=sharing>
+
 **Duración máxima:** 3 minutos (objetivo: 2:40).
 **Requisito:** mostrar la URL pública, el usuario de prueba y las evidencias
 principales: RAG con fuentes, herramienta externa, historial y dos usuarios.

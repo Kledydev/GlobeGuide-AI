@@ -16,7 +16,7 @@ Desarrollado con FastAPI, LangChain v1, LangGraph, PostgreSQL + pgvector, React 
 > [aplicación](https://globeguideai.vercel.app) ·
 > [API](https://globeguide-api.onrender.com/docs) ·
 > [informe final (PDF)](Informe_GlobeGuide_AI.pdf) ·
-> vídeo de demostración (pendiente de grabación).
+> [vídeo de demostración](https://drive.google.com/file/d/19I1tC2mli4vdd3q9d45BIONEqYLb7rBd/view?usp=sharing).
 
 ---
 
