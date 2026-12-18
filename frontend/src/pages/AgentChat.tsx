@@ -2,17 +2,18 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { MessageSquarePlus, Pencil, Send, Trash2, MapPin } from 'lucide-react'
+import { MapPin, MessageSquarePlus, MessagesSquare, Send } from 'lucide-react'
 
+import ConversationList from '@/components/chat/ConversationList'
+import AppShell from '@/components/layout/AppShell'
 import {
   useConversations,
   useConversation,
   useCreateConversation,
-  useDeleteConversation,
-  useRenameConversation,
   useSendMessage,
 } from '@/hooks/useConversations'
 import { useDestinationStore } from '@/stores/destinationStore'
+import { useUiStore } from '@/stores/uiStore'
 import type { Destination, Message, MessageSource } from '@/types/api'
 
 const PREGUNTAS_SUGERIDAS = [
@@ -154,6 +155,10 @@ function BurbujaAgente({ mensaje }: { mensaje: Message }) {
  * cada respuesta (documento RAG, herramienta externa o recomendacion) se
  * despliegan bajo el mensaje.
  *
+ * La vista integra la lista de conversaciones a la izquierda y el panel de
+ * chat a la derecha dentro de AppShell. Elegir un hilo solo cambia el
+ * parametro `conversacion` y el historial aparece en el mismo panel.
+ *
  * El destino activo es obligatorio antes de conversar. Si una conversacion
  * no lo tiene, se muestra un panel para elegirlo y se actualiza en el
  * backend con `PATCH /conversations/{id}/destination`.
@@ -162,6 +167,7 @@ export default function AgentChat() {
   const destino = useDestinationStore((estado) => estado.destination)
   const setDestination = useDestinationStore((estado) => estado.setDestination)
   const clearDestination = useDestinationStore((estado) => estado.clear)
+  const abrirConversaciones = useUiStore((estado) => estado.openConversations)
 
   const [parametros, setParametros] = useSearchParams()
   const conversacionId = parametros.get('conversacion')
@@ -176,8 +182,6 @@ export default function AgentChat() {
 
   const crear = useCreateConversation()
   const enviar = useSendMessage()
-  const eliminar = useDeleteConversation()
-  const renombrar = useRenameConversation()
 
   const [texto, setTexto] = useState('')
   const [aviso, setAviso] = useState<string | null>(null)
@@ -223,11 +227,6 @@ export default function AgentChat() {
     }
   }, [conversacionActiva, destino, setDestination, clearDestination])
 
-  function seleccionarConversacion(id: string) {
-    setAviso(null)
-    setParametros({ conversacion: id }, { replace: true })
-  }
-
   function nuevaConversacion() {
     setAviso(null)
     setTexto('')
@@ -269,31 +268,6 @@ export default function AgentChat() {
     }
   }
 
-  async function borrarConversacion(id: string) {
-    if (!window.confirm('¿Borrar esta conversacion y su memoria?')) return
-    setAviso(null)
-    try {
-      await eliminar.mutateAsync(id)
-      if (conversacionId === id) {
-        setParametros({ nueva: '1' }, { replace: true })
-      }
-    } catch (error) {
-      setAviso(
-        error instanceof Error ? error.message : 'No se pudo borrar la conversacion.',
-      )
-    }
-  }
-
-  async function renombrarConversacion(id: string, actual: string) {
-    const nuevo = window.prompt('Nuevo titulo de la conversacion', actual)?.trim()
-    if (!nuevo || nuevo === actual) return
-    try {
-      await renombrar.mutateAsync({ id, title: nuevo })
-    } catch {
-      setAviso('No se pudo renombrar la conversacion.')
-    }
-  }
-
   const mensajes = detalle?.messages ?? []
   const enlaceDestino = conversacionId
     ? `/destinos?conversacion=${conversacionId}`
@@ -320,89 +294,64 @@ export default function AgentChat() {
       ? etiquetaDestino(destinoDelChat)
       : 'Sin destino seleccionado'
 
+  const acciones = (
+    <>
+      <button
+        type="button"
+        onClick={abrirConversaciones}
+        aria-haspopup="dialog"
+        className="border-globe-900/15 bg-white text-globe-800 hover:bg-globe-50 inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium transition-colors lg:hidden"
+      >
+        <MessagesSquare className="size-4 text-globe-500" aria-hidden="true" />
+        Historial
+      </button>
+      <Link
+        to={enlaceDestino}
+        className="border-globe-900/15 bg-white text-globe-800 hover:bg-globe-50 inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-medium transition-colors"
+      >
+        <MapPin className="size-4 text-globe-500" aria-hidden="true" />
+        Cambiar destino
+      </Link>
+      <button
+        type="button"
+        onClick={() => nuevaConversacion()}
+        className="bg-globe-900 hover:bg-globe-800 inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-white transition-colors"
+      >
+        <MessageSquarePlus className="size-4" aria-hidden="true" />
+        Nueva conversacion
+      </button>
+    </>
+  )
+
   return (
-    <div className="bg-hero-gradient min-h-screen px-3 py-6 md:px-6">
-      <div className="mx-auto grid w-full max-w-6xl gap-4 md:grid-cols-[260px_1fr]">
-        {/* --- Barra lateral de conversaciones --- */}
-        <aside className="bg-white/80 rounded-2xl p-3 shadow-sm">
-          <button
-            onClick={() => nuevaConversacion()}
-            className="bg-globe-600 hover:bg-globe-700 mb-3 flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-white transition-colors"
-          >
-            <MessageSquarePlus className="size-4" />
-            Nueva conversacion
-          </button>
-
-          {cargandoLista && (
-            <p className="text-globe-500 px-2 py-3 text-sm">Cargando historial...</p>
-          )}
-
-          {!cargandoLista && (conversaciones?.length ?? 0) === 0 && (
-            <p className="text-globe-500 px-2 py-3 text-sm">
-              Aun no tienes conversaciones. Escribe tu primera pregunta.
+    <AppShell
+      title="Agente turistico"
+      subtitle={
+        <span className="inline-flex items-center gap-1.5">
+          <MapPin className="size-4 text-globe-500" aria-hidden="true" />
+          {textoDestino}
+        </span>
+      }
+      actions={acciones}
+    >
+      <div className="grid gap-4 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)]">
+        {/* --- Lista de hilos, integrada al diseno del panel --- */}
+        <aside className="border-globe-900/10 hidden min-h-0 flex-col rounded-2xl border bg-white p-4 shadow-sm lg:flex lg:h-[calc(100vh-14rem)] lg:min-h-[480px]">
+          <div>
+            <h2 className="font-display text-globe-950 text-lg font-semibold tracking-tight">
+              Conversaciones
+            </h2>
+            <p className="text-globe-500 mt-0.5 text-xs">
+              Elige un hilo y sigue donde lo dejaste.
             </p>
-          )}
-
-          <ul className="max-h-[55vh] space-y-1 overflow-y-auto md:max-h-[70vh]">
-            {conversaciones?.map((conversacion) => (
-              <li key={conversacion.id} className="group flex items-center gap-1">
-                <button
-                  onClick={() => seleccionarConversacion(conversacion.id)}
-                  className={`flex-1 truncate rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
-                    conversacion.id === conversacionId
-                      ? 'bg-globe-100 text-globe-900 font-medium'
-                      : 'text-globe-700 hover:bg-globe-50'
-                  }`}
-                  title={conversacion.title}
-                >
-                  {conversacion.title}
-                </button>
-                <button
-                  onClick={() =>
-                    void renombrarConversacion(conversacion.id, conversacion.title)
-                  }
-                  className="text-globe-400 hover:text-globe-700 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100"
-                  aria-label="Renombrar conversacion"
-                >
-                  <Pencil className="size-4" />
-                </button>
-                <button
-                  onClick={() => void borrarConversacion(conversacion.id)}
-                  className="text-globe-400 hover:text-red-600 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100"
-                  aria-label="Borrar conversacion"
-                >
-                  <Trash2 className="size-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
+          </div>
+          <ConversationList className="mt-3" />
         </aside>
 
         {/* --- Panel de chat --- */}
-        <section className="flex min-h-[75vh] flex-col gap-4">
-          <header className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h1 className="text-globe-900 text-2xl font-bold">Agente turistico</h1>
-              <p className="text-globe-600 mt-0.5 flex items-center gap-1 text-sm">
-                <MapPin className="size-4" />
-                {textoDestino}
-                {!cargandoConversacion && (
-                  <Link to={enlaceDestino} className="text-globe-600 ml-1 underline">
-                    cambiar
-                  </Link>
-                )}
-              </p>
-            </div>
-            <Link
-              to="/dashboard"
-              className="text-globe-600 hover:text-globe-800 text-sm underline"
-            >
-              Volver al panel
-            </Link>
-          </header>
-
+        <section className="bg-white/80 border-globe-900/10 flex h-[calc(100dvh-22rem)] min-h-[420px] flex-col gap-4 rounded-2xl border p-4 shadow-sm md:h-[calc(100vh-16rem)] md:min-h-[460px] md:p-5 lg:h-[calc(100vh-14rem)] lg:min-h-[480px]">
           {conversacionId && errorHistorial && !cargandoHistorial ? (
-            <div className="bg-white rounded-2xl px-6 py-10 text-center shadow-sm">
+            <div className="m-auto max-w-md px-4 text-center">
               <p className="text-globe-800 font-medium">
                 No se pudo abrir esta conversacion.
               </p>
@@ -417,13 +366,11 @@ export default function AgentChat() {
               </button>
             </div>
           ) : cargandoConversacion ? (
-            <div className="bg-white/70 rounded-2xl px-5 py-6">
-              <p className="text-globe-600 text-sm">
-                Recuperando la conversacion...
-              </p>
+            <div className="bg-white/70 text-globe-600 m-auto rounded-2xl px-5 py-4 text-sm">
+              Recuperando la conversacion...
             </div>
           ) : esperandoDestino ? (
-            <div className="bg-white flex flex-1 flex-col items-center justify-center rounded-2xl px-6 py-10 text-center shadow-sm">
+            <div className="m-auto flex max-w-md flex-col items-center px-4 text-center">
               <span className="bg-globe-100 text-globe-700 mb-4 grid size-12 place-items-center rounded-full">
                 <MapPin className="size-6" aria-hidden="true" />
               </span>
@@ -450,7 +397,7 @@ export default function AgentChat() {
             </div>
           ) : (
             <>
-              <div className="flex-1 space-y-4 overflow-y-auto pr-1">
+              <div className="scrollbar-thin flex-1 space-y-4 overflow-y-auto pr-1">
                 {mensajes.length === 0 && (
                   <div className="bg-white/70 rounded-2xl px-5 py-6">
                     <p className="text-globe-800 font-medium">
@@ -505,7 +452,7 @@ export default function AgentChat() {
                   evento.preventDefault()
                   void enviarTexto(texto)
                 }}
-                className="sticky bottom-0 flex gap-2 pb-1"
+                className="flex gap-2 pt-1"
               >
                 <input
                   value={texto}
@@ -529,6 +476,6 @@ export default function AgentChat() {
           )}
         </section>
       </div>
-    </div>
+    </AppShell>
   )
 }

@@ -30,7 +30,7 @@ function iniciales(nombre: string): string {
 
 interface AppShellProps {
   title: string
-  subtitle?: string
+  subtitle?: ReactNode
   /** Botones o enlaces alineados a la derecha del título. */
   actions?: ReactNode
   children: ReactNode
