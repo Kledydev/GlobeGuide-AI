@@ -181,8 +181,8 @@ cd backend
 
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m pytest                    # 92 pruebas (incluye 9 con red)
-.\.venv\Scripts\python.exe -m pytest -m "not network"   # 83 pruebas locales
+.\.venv\Scripts\python.exe -m pytest                    # 95 pruebas (incluye 9 con red)
+.\.venv\Scripts\python.exe -m pytest -m "not network"   # 86 pruebas locales
 cd ..\frontend
 npm run build                                           # incluye tsc --noEmit
 npm run lint                                            # ESLint 10 (flat config)

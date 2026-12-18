@@ -110,9 +110,9 @@ sin errores ni avisos.
 
 | Comando | Resultado |
 |---------|-----------|
-| `pytest -m "not network"` | **83 passed**, 9 deselected |
-| `pytest -m network` | **9 passed** |
-| `pytest` (todo) | **92 passed en 226.81 s** (83 + 9) |
+| `pytest -m "not network"` | **86 passed**, 9 deselected (220.49 s) |
+| `pytest -m network` | **9 passed** (82.07 s) |
+| `pytest` (todo) | **95 passed** (86 locales + 9 con red, ejecutadas por separado) |
 | `npm run build` | tipos + bundle OK |
 
 Distribución:
@@ -121,15 +121,15 @@ Distribución:
 |---------|---------|-----------|
 | `tests/test_auth.py` | 26 | registro, login, JWT, hash bcrypt, perfil y cambio de contraseña, aislamiento, CRUD de conversaciones |
 | `tests/test_agent.py` | 12 | prompt, contexto geográfico, registro de herramientas, tool calling real |
-| `tests/test_conversations.py` | 7 | chat persistente, título automático, 404 ajeno, 401, 422, borrado, memoria real |
+| `tests/test_conversations.py` | 10 | chat persistente, título automático, 404 ajeno, 401, 422, destino obligatorio, actualización de destino, borrado, memoria real |
 | `tests/test_documents.py` | 5 | subida, duplicado 409, formato 422, 401, estadísticas |
 | `tests/test_health.py` | 8 | raíz, health real, pgvector, alias, sonda `/livez`, OpenAPI, 404 |
 | `tests/test_rag.py` | 18 | extracción, chunking, SHA-256, fuentes, alcance progresivo, ingesta real |
 | `tests/test_tools.py` | 16 | registro, filtros, fallback, caché, validación de país, ruido de Wikipedia, red real |
-| **Total** | **92** | |
+| **Total** | **95** | |
 
 Las 9 pruebas `network` son las que llaman a Gemini, Open-Meteo, Nominatim o
-Wikipedia. Las 83 restantes usan Postgres/Neon real y sustituyen solo el
+Wikipedia. Las 86 restantes usan Postgres/Neon real y sustituyen solo el
 proveedor externo, de modo que la suite local sigue siendo significativa.
 
 ### 2.2 Cómo reproducir
@@ -223,6 +223,27 @@ cubrían:
 
 Ambas correcciones tienen prueba unitaria y se volvieron a verificar contra los
 servicios reales.
+
+### 4.2 Incidencias de cuentas, destino y chat
+
+Las pruebas con una cuenta recién creada detectaron tres fallos adicionales:
+
+1. **Conversaciones de otra cuenta en la caché del cliente.** TanStack Query
+   guardaba la lista bajo la clave `['conversations']` sin el usuario y no se
+   vaciaba al cambiar de sesión. Ahora las claves incluyen el `user_id`, y
+   login, registro, logout y restauración limpian la caché y el destino activo.
+   El backend ya filtraba por `user_id` y devuelve 404 en conversaciones ajenas.
+2. **Chat sin destino seleccionado.** El chat permitía enviar mensajes con el
+   destino vacío y el agente repetía la advertencia. Ahora `/chat` muestra el
+   panel «Primero elige tu destino» mientras no haya destino, el envío está
+   bloqueado y el backend rechaza con `422 destination_required` un mensaje en
+   un hilo sin destino.
+3. **Bucle tras elegir un destino.** El destino del encabezado vivía solo en
+   Zustand, pero la conversación guardada en Postgres conservaba el destino
+   vacío. Se añadió `PATCH /api/conversations/{id}/destination` (con
+   comprobación de propiedad) y la pantalla de destinos lo guarda en el hilo
+   activo antes de volver al chat; las pruebas cubren la actualización, el 404
+   ajeno y el 422 sin destino.
 
 ---
 
