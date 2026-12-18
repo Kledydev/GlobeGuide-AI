@@ -107,6 +107,13 @@ Conversaciones y Documentos. La tarjeta inferior abre `/perfil`, que
 concentra los ajustes de la cuenta; no hay un acceso de configuración en la
 navegación principal. En móvil la barra se convierte en una fila de accesos.
 
+El acceso **Conversaciones** (y «Ver todas» en el panel) abre un cajón
+deslizante por la derecha sobre la página actual sin cambiar de ruta, usando
+el estado global `uiStore` de Zustand. El cajón se cierra con la X, el fondo,
+`Escape` o al navegar; elegir un hilo o crear uno nuevo lleva a `/chat`. Así
+la lista de hilos está disponible desde cualquier pantalla sin perder el
+contexto ni romper el diseño.
+
 `Dashboard.tsx` cruza conversaciones y documentos para mostrar:
 
 - el destino activo (se recupera de la conversación más reciente si Zustand
@@ -126,9 +133,14 @@ cierra la sesión: el backend responde 422, no 401.
 
 `AgentChat.tsx`:
 
-- barra lateral con las conversaciones del usuario (título, renombrar y borrar);
-- `?conversacion=<id>` abre un hilo concreto desde el panel y mantiene la URL
-  sincronizada al cambiar de conversación;
+- `ConversationList.tsx` muestra las conversaciones del usuario (título, lugar,
+  cantidad de mensajes, fecha, renombrar y borrar); se reutiliza en el panel
+  izquierdo del chat y en el cajón lateral;
+- en escritorio la vista integra esa lista a la izquierda y el chat a la
+  derecha dentro de `AppShell`; en pantallas menores el botón «Historial» abre
+  el cajón lateral;
+- `?conversacion=<id>` carga el hilo en el mismo panel actualizando solo el
+  parámetro de la URL, sin recargar la página ni duplicar la navegación;
 - historial cargado desde `GET /api/conversations/{id}`;
 - envío a `POST /api/conversations/{id}/messages`;
 - burbujas de usuario y de agente; Markdown con GFM;

@@ -94,7 +94,7 @@ cd frontend
 npm run build
 ```
 
-Resultado real: `tsc --noEmit` sin errores, `vite build` con 3524 módulos
+Resultado real: `tsc --noEmit` sin errores, `vite build` con 3528 módulos
 transformados y bundle generado en `dist/` (chat en un chunk diferido de
 ~175 kB por `react-markdown`).
 
@@ -195,7 +195,9 @@ Verificado en Chromium (Vite 8 en `localhost:5173` + backend en `localhost:8000`
 | Fijar un resultado como destino activo | ✅ «Montañita > Santa Elena > Ecuador» |
 | Chat: primera pregunta crea la conversación y responde | ✅ |
 | Fuentes desplegables bajo la respuesta | ✅ `Herramienta · buscar_lugares` |
-| Renombrar conversación desde la barra lateral | ✅ «Escapada a Montañita» |
+| Renombrar conversación desde la lista de conversaciones | ✅ «Escapada a Montañita» |
+| «Conversaciones» y «Ver todas» abren el cajón lateral derecho sin cambiar de ruta; cierra con X, fondo o Escape | ✅ |
+| Elegir un hilo en el cajón o en la lista integrada lo muestra en el mismo panel sin romper el diseño | ✅ |
 | Recargar `/chat`: historial, título y destino se recuperan | ✅ |
 | Borrar conversación (confirmación) | ✅ |
 | Consola del navegador sin errores | ✅ |

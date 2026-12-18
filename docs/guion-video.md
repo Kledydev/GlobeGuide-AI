@@ -75,7 +75,7 @@ principales: RAG con fuentes, herramienta externa, historial y dos usuarios.
 ### 2:25 — Cierre (15 s)
 
 - Volver al panel y mostrar de nuevo la URL pública.
-- Mencionar el repositorio y que el informe va adjunto en la entrega.
+- Mencionar el repositorio y el informe en PDF publicado en el repositorio.
 
 ---
 

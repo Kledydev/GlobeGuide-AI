@@ -48,7 +48,8 @@ backend/storage/
 *.sqlite3
 *.db
 
-# Entregables locales: el informe final no se publica en GitHub
+# Entregables locales de trabajo: el DOCX editable y sus fuentes no se publican;
+# el PDF exportado se versiona en la raiz del repositorio.
 entrega/
 docs/informe-final.md
 docs/informe-final.docx

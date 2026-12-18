@@ -9,12 +9,13 @@ Desarrollado con FastAPI, LangChain v1, LangGraph, PostgreSQL + pgvector, React 
 > TypeScript con portada de globo terráqueo ASCII interactivo y configuración
 > de despliegue. Todo verificado contra Neon,
 > Gemini, Open-Meteo, Nominatim y Wikipedia. Documentación por fase en
-> [`docs/`](docs/). El informe final (PDF) se entrega por separado y no se
-> versiona en el repositorio.
+> [`docs/`](docs/). El informe final está publicado en
+> [`Informe_GlobeGuide_AI.pdf`](Informe_GlobeGuide_AI.pdf).
 >
-> **Enlaces de entrega:** [repositorio](https://github.com/Kledydev/practica3) ·
+> **Enlaces de entrega:** [repositorio](https://github.com/Kledydev/GlobeGuide-AI) ·
 > [aplicación](https://globeguideai.vercel.app) ·
 > [API](https://globeguide-api.onrender.com/docs) ·
+> [informe final (PDF)](Informe_GlobeGuide_AI.pdf) ·
 > vídeo de demostración (pendiente de grabación).
 
 ---
@@ -88,11 +89,12 @@ GLOBEGUIDE-AI/
 │       ├── components/       # AppShell, chat, layout, destination, documents, ui
 │       ├── pages/            # Landing, Login, Register, Dashboard, Profile, Chat, ...
 │       ├── services/         # cliente HTTP tipado
-│       ├── stores/           # zustand (auth, destino)
+│       ├── stores/           # zustand (auth, destino, ui)
 │       ├── types/            # contrato con el backend
 │       └── hooks/
 ├── database/schema.sql       # DDL completo
-├── docs/                     # documentacion por fase + informe final
+├── docs/                     # documentacion por fase
+├── Informe_GlobeGuide_AI.pdf # informe final en PDF (APA 7)
 ├── render.yaml               # blueprint del backend en Render
 ├── backend/Dockerfile        # imagen de produccion del backend
 └── README.md
@@ -387,7 +389,7 @@ porque Vercel necesita la URL de Render en `VITE_API_URL`.
 
 1. **Backend en Render** — abre el blueprint ya enlazado al repositorio:
 
-   <https://render.com/deploy?repo=https://github.com/Kledydev/practica3>
+   <https://render.com/deploy?repo=https://github.com/Kledydev/GlobeGuide-AI>
 
    Render lee `render.yaml` y pide los secretos (`DATABASE_URL`,
    `DATABASE_URL_POOLED`, `GOOGLE_API_KEY`, `SECRET_KEY`, `CORS_ORIGINS`).
@@ -443,7 +445,7 @@ Pasos completos (secretos, orden y comprobaciones): [`docs/09-despliegue.md`](do
 | [`docs/08-frontend.md`](docs/08-frontend.md) | FASE 9: SPA en TypeScript, rutas, chat, fuentes y gestión documental |
 | [`docs/09-despliegue.md`](docs/09-despliegue.md) | FASE 12: Docker, Render, Vercel, variables y comprobaciones |
 | [`docs/10-pruebas.md`](docs/10-pruebas.md) | FASE 10–11: integración, suite completa y evidencias de los 16 requisitos |
-| Informe final | Se entrega aparte en PDF (no se versiona en el repositorio) |
+| [Informe final (PDF)](Informe_GlobeGuide_AI.pdf) | Informe de la práctica en formato APA 7, exportado desde Word |
 
 ---
 

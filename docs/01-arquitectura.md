@@ -619,11 +619,13 @@ Regla aplicada en todo el proyecto: **no se documenta ningún endpoint que no es
 | Embeddings `gemini-embedding-2` | ✅ 768 dimensiones, norma 1.0000 (ya normalizado) |
 | Dependencias del backend | ✅ 30 paquetes resueltos sin conflictos |
 | Dependencias del frontend | ✅ 303 paquetes, TypeScript compila en modo estricto |
-| Build de producción frontend | ✅ 3524 módulos, bundle en `dist/` (~533 kB, 165 kB gzip) |
+| Build de producción frontend | ✅ 3528 módulos, bundle en `dist/` (~533 kB, 165 kB gzip) |
 
 > **Estado final (10/12/2026):** las 12 fases están implementadas y
 > verificadas. La suite completa tiene **95 pruebas** y el frontend compila sin
-> errores de tipos. El informe final se entrega aparte y no se versiona.
+> errores de tipos. El informe final en PDF se publica en el repositorio
+> (`Informe_GlobeGuide_AI.pdf`); el DOCX editable y las capturas locales se
+> mantienen en `entrega/`.
 
 **Decisiones ya resueltas:**
 
