@@ -200,6 +200,7 @@ Verificado en Chromium (Vite 8 en `localhost:5173` + backend en `localhost:8000`
 | Elegir un hilo en el cajón o en la lista integrada lo muestra en el mismo panel sin romper el diseño | ✅ |
 | El mensaje enviado aparece de inmediato, con indicador animado y botón «Detener» | ✅ |
 | «Detener» cancela la petición, conserva la pregunta y muestra «Respuesta cancelada.» | ✅ |
+| Tras un despliegue nuevo, abrir `/destinos` o `/documentos` desde una pestaña antigua se recupera sin pantalla genérica | ✅ |
 | Recargar `/chat`: historial, título y destino se recuperan | ✅ |
 | Borrar conversación (confirmación) | ✅ |
 | Consola del navegador sin errores | ✅ |
@@ -248,6 +249,18 @@ Las pruebas con una cuenta recién creada detectaron tres fallos adicionales:
    comprobación de propiedad) y la pantalla de destinos lo guarda en el hilo
    activo antes de volver al chat; las pruebas cubren la actualización, el 404
    ajeno y el 422 sin destino.
+
+4. **Chunks obsoletos tras un despliegue.** Una pestaña abierta con la versión
+   anterior de la SPA intentaba abrir `/destinos` o `/documentos` y pedía un
+   archivo `assets/Destinations-*.js` o `Documents-*.js` que ya no existía en
+   Vercel; el rewrite de la SPA devolvía `index.html` y el navegador mostraba
+   «Failed to fetch dynamically imported module». Ahora todas las rutas
+   diferidas pasan por `lazyWithRetry`: ante ese error recargan una sola vez
+   para tomar el `index.html` nuevo, con `sessionStorage` como guarda contra
+   bucles. Si el fallo sigue, el `errorElement` raíz muestra una tarjeta
+   amigable. También se configuró `frontend` como *Root Directory* del
+   proyecto de Vercel para que los despliegues automáticos desde GitHub
+   compilen el frontend y no la raíz del repositorio.
 
 ---
 

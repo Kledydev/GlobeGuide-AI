@@ -38,7 +38,10 @@ frontend/src/
 │   ├── Destinations.tsx
 │   ├── Documents.tsx
 │   └── AgentChat.tsx
-├── router/AppRouter.tsx      # rutas + lazy loading
+├── router/
+│   ├── AppRouter.tsx          # rutas + carga diferida tolerante a despliegues
+│   ├── lazyWithRetry.ts       # recarga una vez si falta un chunk antiguo
+│   └── RouteErrorPage.tsx     # límite de error amigable para rutas
 ├── services/                 # axios tipado por dominio
 ├── stores/                   # zustand: auth + destino activo
 ├── types/api.ts              # contrato con Pydantic
@@ -54,6 +57,12 @@ frontend/src/
 - **Zustand** para estado de cliente: sesión y destino activo (persistidos /
   compartidos entre pantallas).
 - **React Router 7** con `createBrowserRouter` y páginas pesadas en `lazy`.
+  Cada carga diferida usa `lazyWithRetry`: si una pestaña abierta conserva el
+  `index.html` de un despliegue anterior y pide un chunk con hash ya eliminado,
+  recarga la página una sola vez para obtener la versión actual. Si el fallo
+  persiste (por ejemplo, sin red), el `errorElement` raíz muestra una tarjeta
+  amigable con «Recargar página» e «Ir al panel» en lugar de la pantalla de
+  error de desarrollo de React Router.
 
 ---
 

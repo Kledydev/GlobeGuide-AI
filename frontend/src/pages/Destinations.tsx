@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 
+import AppShell from '@/components/layout/AppShell'
 import { useUpdateConversationDestination } from '@/hooks/useConversations'
 import {
   useCities,
@@ -113,15 +114,11 @@ export default function Destinations() {
   const hayRegiones = (regiones?.length ?? 0) > 0
 
   return (
-    <div className="bg-hero-gradient min-h-screen px-4 py-10">
-      <div className="mx-auto w-full max-w-3xl space-y-8">
-        <header className="text-center">
-          <h1 className="text-globe-900 text-3xl font-bold">Elige tu destino</h1>
-          <p className="text-globe-700 mt-2">
-            El guia turistico usara esta ubicacion para orientar sus respuestas.
-          </p>
-        </header>
-
+    <AppShell
+      title="Elige tu destino"
+      subtitle="El guia turistico usara esta ubicacion para orientar sus respuestas."
+    >
+      <div className="mx-auto w-full max-w-3xl space-y-6">
         {/* --- Busqueda externa: cualquier lugar del mundo --- */}
         <section className="bg-white rounded-2xl px-6 py-6 shadow-sm">
           <h2 className="text-globe-800 mb-1 text-sm font-semibold tracking-wide uppercase">
@@ -316,6 +313,6 @@ export default function Destinations() {
           </section>
         )}
       </div>
-    </div>
+    </AppShell>
   )
 }

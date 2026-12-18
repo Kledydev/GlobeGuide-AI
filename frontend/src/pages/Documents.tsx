@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 
+import AppShell from '@/components/layout/AppShell'
 import {
   useDeleteDocument,
   useDocumentStats,
@@ -112,16 +113,11 @@ export default function Documents() {
   }
 
   return (
-    <div className="bg-hero-gradient min-h-screen px-4 py-10">
-      <div className="mx-auto w-full max-w-5xl space-y-8">
-        <header>
-          <h1 className="text-globe-900 text-3xl font-bold">Base de conocimientos</h1>
-          <p className="text-globe-700 mt-2">
-            Sube documentos turisticos para que el agente cite informacion verificada de tu
-            destino en lugar de responder solo con conocimiento general.
-          </p>
-        </header>
-
+    <AppShell
+      title="Base de conocimientos"
+      subtitle="Sube documentos turisticos para que el agente cite informacion verificada de tu destino en lugar de responder solo con conocimiento general."
+    >
+      <div className="mx-auto w-full max-w-5xl space-y-6">
         {resumen && (
           <section className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-4">
@@ -276,6 +272,6 @@ export default function Documents() {
           )}
         </section>
       </div>
-    </div>
+    </AppShell>
   )
 }
